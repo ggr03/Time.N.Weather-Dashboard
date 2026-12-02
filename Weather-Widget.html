@@ -1,0 +1,485 @@
+<!--
+    Dashboard Version: Compact Panels with Dual Units
+    Features: Search, Add/Remove, Drag & Drop Rearrange, Live Clock, Open-Meteo Integration
+    Version: 2.1 (2026-12-02)
+      - 2.1: °C / °F switch. Metric is the default; the chosen system is shown first and
+        the other one follows smaller in brackets (temperatures and wind)
+    2.0 (2026-11-29)
+      - Larger city cards using the Time.N.Weather 2.x colour theme
+      - Left column: city (country code), time, day & date, temperature, condition,
+        feels like, today's high/low, chance of precipitation
+      - Right column (icons): humidity, wind, UV index, air quality, sunrise, sunset
+      - Weather refreshes every 15 minutes; no inline event handlers
+    Previous: 1.8 (2026-07-22)
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Weather Widget</title>
+
+    <style>
+        :root {
+            /* Same palette as Time.N.Weather 2.x */
+            --bg0: #061022;
+            --bg1: #0b1e3d;
+            --bg2: #11305a;
+            --card: rgba(120, 165, 235, 0.075);
+            --card-b: rgba(148, 186, 255, 0.13);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --dim: #64748b;
+            --sun: #fbbf24;
+            --sky: #38bdf8;
+            --danger: #f87171;
+            --r: 18px;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(180deg, var(--bg0) 0%, var(--bg1) 38%, var(--bg2) 100%) fixed;
+            color: var(--text);
+            margin: 0;
+            padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-container {
+            width: fit-content;
+            min-width: 380px;
+            max-width: 95vw;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* --- SEARCH --- */
+        .search-container { display: flex; gap: 8px; width: 100%; }
+        input {
+            flex-grow: 1; min-width: 0;
+            padding: 0.65rem 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--card-b);
+            background: rgba(0, 0, 0, 0.25);
+            color: var(--text);
+            font-size: 16px;
+            outline: none;
+        }
+        input::placeholder { color: var(--dim); }
+        input:focus { border-color: var(--sky); }
+        .add-btn {
+            padding: 0.65rem 1.1rem;
+            background: #1f5aa0; color: #fff;
+            border: none; border-radius: 12px;
+            font-weight: 600; font-size: 0.95rem;
+            cursor: pointer; flex-shrink: 0;
+            transition: background .35s;
+        }
+        .add-btn:hover { background: #2a6dbd; }
+        .unit-seg { display: flex; flex-shrink: 0; border: 1px solid var(--card-b); border-radius: 12px; overflow: hidden; }
+        .unit-seg button { background: transparent; border: 0; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0 0.7rem; cursor: pointer; transition: .35s; }
+        .unit-seg button.on { background: #1e5aa6; color: #fff; }
+        .unit-seg button:not(.on):hover { color: #fff; }
+
+        /* --- PANELS --- */
+        #panels-container { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+        .city-panel {
+            background: var(--card);
+            border: 1px solid var(--card-b);
+            border-radius: var(--r);
+            padding: 18px 22px 18px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 28px;
+            position: relative;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            transition: transform .35s, border-color .35s, opacity .35s;
+        }
+        .city-panel.dragging { opacity: 0.5; cursor: grabbing; }
+        .city-panel.drag-over { border: 1.5px dashed var(--sky); transform: scale(1.01); }
+
+        .tab-close {
+            position: absolute; top: 8px; right: 8px;
+            background: transparent; border: none;
+            color: var(--dim); font-size: 1.2rem; line-height: 1;
+            width: 26px; height: 26px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: .35s; z-index: 2;
+        }
+        .tab-close:hover { color: #fff; background: var(--danger); }
+
+        /* Left column */
+        .panel-left { display: flex; flex-direction: column; min-width: 210px; white-space: nowrap; }
+        .city-name {
+            font-size: 1.15rem; font-weight: 600; margin: 0; letter-spacing: 0.2px;
+            overflow: hidden; text-overflow: ellipsis;
+        }
+        .city-name small { color: var(--muted); font-weight: 400; font-size: 0.8rem; margin-left: 4px; }
+        .city-time { font-size: 1.55rem; font-weight: 300; font-variant-numeric: tabular-nums; margin-top: 2px; line-height: 1.15; }
+        .city-date { font-size: 0.82rem; color: var(--muted); margin-top: 1px; }
+
+        .weather-main { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+        .weather-icon { font-size: 2.4rem; line-height: 1; }
+        .temperature { font-size: 2.1rem; font-weight: 600; line-height: 1; letter-spacing: -0.5px; }
+        .temp-secondary { font-size: 0.95rem; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
+        .condition { font-size: 1rem; font-weight: 500; margin-top: 8px; }
+        .detail { font-size: 0.8rem; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+        .detail b { color: var(--text); font-weight: 600; }
+        .detail .sec { color: var(--dim); font-size: 0.9em; margin-left: 3px; }
+
+        /* Right column: icon + value */
+        .panel-right {
+            display: flex; flex-direction: column; justify-content: center; gap: 9px;
+            min-width: 112px;
+            padding: 4px 6px 0 20px;
+            border-left: 1px solid var(--card-b);
+        }
+        .metric-row { display: flex; align-items: center; gap: 12px; font-size: 0.95rem; }
+        .metric-icon { font-size: 1.15rem; width: 22px; text-align: center; }
+        .metric-value { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .metric-value small { color: var(--muted); font-weight: 400; font-size: 0.75rem; margin-left: 3px; }
+        .metric-value .sec { color: var(--dim); font-weight: 400; font-size: 0.72rem; margin-left: 4px; }
+
+        .loading-text { font-size: 0.8rem; color: var(--muted); font-style: italic; margin-top: 12px; }
+        .empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 24px 0; }
+
+        /* Narrow screens: stack the columns */
+        @media (max-width: 500px) {
+            .main-container { min-width: 0; width: 100%; }
+            .city-panel { flex-direction: column; gap: 12px; padding: 16px 18px; }
+            .panel-left { white-space: normal; min-width: 0; }
+            .panel-right {
+                flex-direction: row; flex-wrap: wrap; gap: 8px 0;
+                border-left: none; border-top: 1px solid var(--card-b);
+                padding: 12px 0 0;
+            }
+            .metric-row { width: 50%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="search-container">
+            <input list="city-list" id="city-search" placeholder="Search a city…" autocomplete="off" aria-label="Search city">
+            <datalist id="city-list"></datalist>
+            <button class="add-btn" id="add-city-btn">Add</button>
+            <div class="unit-seg" role="group" aria-label="Main units"><button data-units="metric" title="Metric first (°C, km/h)">°C</button><button data-units="imperial" title="US units first (°F, mph)">°F</button></div>
+        </div>
+
+        <div id="panels-container"></div>
+    </div>
+
+    <script>
+        'use strict';
+        const STORAGE_KEY = 'dashboardCities_CompactV8';   // unchanged so saved cities carry over
+        const CACHE_DURATION = 15 * 60 * 1000;               // 15 minutes
+
+        let myCities = [];
+        const weatherCache = {};
+        let geoDebounceTimer;
+        let geoResults = {};
+        let draggedCityIndex = null;
+
+        const COUNTRY_CODES = {
+            "United States": "US", "United States of America": "US", "Canada": "CA", "United Kingdom": "GB",
+            "Australia": "AU", "India": "IN", "Japan": "JP", "Germany": "DE", "France": "FR", "Brazil": "BR", "Mexico": "MX"
+        };
+
+        function escapeHTML(str) {
+            return String(str ?? '').replace(/[&<>'"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[m]));
+        }
+        const shortName = loc => (loc.city || '').split(',')[0].trim();
+        const countryCode = loc => (loc.cc || COUNTRY_CODES[loc.country] || '').toUpperCase();
+        const toF = c => Math.round(c * 1.8 + 32);
+        // Metric is the default; the chosen system is shown first, the other one smaller in brackets
+        const UNITS_KEY = 'weatherWidget_units';
+        let units = 'metric';
+        try { units = localStorage.getItem(UNITS_KEY) === 'imperial' ? 'imperial' : 'metric'; } catch (e) { /* storage disabled */ }
+        const pick = (met, imp, cls = 'sec') => units === 'metric'
+            ? `${met}<span class="${cls}">(${imp})</span>` : `${imp}<span class="${cls}">(${met})</span>`;
+        const dual = (c, cls = 'sec') => (c == null || !isFinite(c)) ? '--' : pick(`${Math.round(c)}°C`, `${toF(c)}°F`, cls);
+        const windTxt = k => (k == null || !isFinite(k)) ? null : [Math.round(k), Math.round(k / 1.60934)];
+        const safeIdOf = loc => loc.city.replace(/[^a-zA-Z0-9]/g, '-');
+
+        // --- GEOCODING & SEARCH ---
+        document.getElementById('city-search').addEventListener('input', e => {
+            const q = e.target.value.trim();
+            clearTimeout(geoDebounceTimer);
+            if (q.length < 2) return;
+            geoDebounceTimer = setTimeout(() => fetchGeocodeResults(q), 350);
+        });
+
+        async function fetchGeocodeResults(query) {
+            try {
+                const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=10&language=en&format=json`;
+                const data = await (await fetch(url)).json();
+                if (!data.results) return;
+                const dataList = document.getElementById('city-list');
+                geoResults = {};
+                dataList.innerHTML = '';
+                data.results.filter(r => r.timezone).forEach(r => {
+                    const label = r.admin1 ? `${r.name}, ${r.admin1}, ${r.country}` : `${r.name}, ${r.country}`;
+                    geoResults[label.toLowerCase()] = {
+                        city: label, country: r.country, cc: r.country_code || '', tz: r.timezone, lat: r.latitude, lon: r.longitude
+                    };
+                    const option = document.createElement('option');
+                    option.value = label;
+                    dataList.appendChild(option);
+                });
+            } catch (e) { console.error('Geocoding Error:', e); }
+        }
+
+        function addCity() {
+            const input = document.getElementById('city-search');
+            const query = input.value.trim().toLowerCase();
+            if (!query || !geoResults[query]) return alert('Please select a city from the dropdown list.');
+            const location = geoResults[query];
+            if (!myCities.some(c => c.city === location.city)) {
+                myCities.push(location);
+                saveToLocal();
+                renderPanels();
+            }
+            input.value = '';
+        }
+
+        function removeCity(index) {
+            myCities.splice(index, 1);
+            saveToLocal();
+            renderPanels();
+        }
+
+        function saveToLocal() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(myCities)); } catch (e) { /* storage disabled */ }
+        }
+
+        // --- WEATHER API ---
+        async function fetchWeather(loc, force = false) {
+            const cached = weatherCache[loc.city];
+            if (!force && cached && Date.now() - cached.timestamp < CACHE_DURATION) return cached.data;
+
+            const tz = encodeURIComponent(loc.tz);
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}`
+                + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,uv_index,is_day,weather_code`
+                + `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max`
+                + `&forecast_days=1&timezone=${tz}`;
+            const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=us_aqi&timezone=${tz}`;
+            try {
+                const [weatherRes, aqiRes] = await Promise.all([fetch(weatherUrl), fetch(aqiUrl).catch(() => null)]);
+                if (!weatherRes.ok) throw new Error('Weather HTTP ' + weatherRes.status);
+                const weatherData = await weatherRes.json();
+                const aqiData = aqiRes && aqiRes.ok ? await aqiRes.json() : null;
+                const data = { ...weatherData, airQuality: aqiData };
+                weatherCache[loc.city] = { data, timestamp: Date.now() };
+                return data;
+            } catch (error) {
+                console.error(error);
+                return cached ? cached.data : null;
+            }
+        }
+
+        function getWeatherIcon(code, isDay = true) {
+            if (code === 0) return isDay ? '☀️' : '🌙';
+            if (code === 1) return isDay ? '🌤️' : '🌙';
+            if (code === 2) return isDay ? '⛅' : '☁️';
+            if (code === 3) return '☁️';
+            if (code === 45 || code === 48) return '🌫️';
+            if (code >= 51 && code <= 67) return '🌧️';
+            if (code >= 71 && code <= 77) return '❄️';
+            if (code >= 80 && code <= 82) return '🌦️';
+            if (code >= 85 && code <= 86) return '🌨️';
+            if (code >= 95) return '⛈️';
+            return '🌡️';
+        }
+
+        // Plain-language condition; strong wind/gusts override calm-weather wording
+        function getCondition(code, isDay, wind, gust) {
+            const g = Math.max(gust ?? 0, wind ?? 0);
+            if (g >= 119) return { text: 'Hurricane-force winds', icon: '🌀' };
+            if (g >= 89) return { text: 'Storm-force winds', icon: '🌪️' };
+            let text;
+            if (code === 0) text = isDay ? 'Sunny' : 'Clear';
+            else if (code === 1) text = isDay ? 'Mostly sunny' : 'Mostly clear';
+            else if (code === 2) text = 'Partly cloudy';
+            else if (code === 3) text = 'Cloudy';
+            else if (code === 45 || code === 48) text = 'Foggy';
+            else if (code >= 51 && code <= 55) text = 'Drizzle';
+            else if (code >= 56 && code <= 57) text = 'Freezing drizzle';
+            else if (code === 61 || code === 80) text = 'Light rain';
+            else if (code === 63 || code === 81) text = 'Rainy';
+            else if (code === 65 || code === 82) text = 'Heavy rain';
+            else if (code >= 66 && code <= 67) text = 'Freezing rain';
+            else if (code === 71 || code === 85) text = 'Light snow';
+            else if (code === 73) text = 'Snowy';
+            else if (code === 75 || code === 86) text = 'Heavy snow';
+            else if (code === 77) text = 'Snow grains';
+            else if (code === 95) text = 'Thunderstorms';
+            else if (code >= 96) text = 'Thunderstorms with hail';
+            else text = '—';
+            if (g >= 40) {
+                if (code <= 3) return { text: 'Windy', icon: '🌬️' };
+                text += ', windy';
+            }
+            return { text, icon: getWeatherIcon(code, isDay) };
+        }
+
+        function aqiLabel(v) {
+            if (v == null) return '';
+            return v <= 50 ? 'Good' : v <= 100 ? 'Moderate' : v <= 150 ? 'Sensitive' : v <= 200 ? 'Unhealthy' : v <= 300 ? 'Very unhealthy' : 'Hazardous';
+        }
+        function uvLabel(v) {
+            if (v == null) return '';
+            return v < 3 ? 'Low' : v < 6 ? 'Moderate' : v < 8 ? 'High' : v < 11 ? 'Very high' : 'Extreme';
+        }
+        // Open-Meteo returns local ISO times ("2026-11-29T07:12") for the city's own timezone
+        const isoTime = s => (typeof s === 'string' && s.length >= 16) ? s.slice(11, 16) : '--:--';
+
+        // --- RENDERING ---
+        function renderPanels() {
+            const container = document.getElementById('panels-container');
+            if (!myCities.length) {
+                container.innerHTML = '<div class="empty">Search for a city above and press Add.</div>';
+                return;
+            }
+            container.innerHTML = myCities.map((loc, index) => {
+                const id = safeIdOf(loc), cc = countryCode(loc);
+                return `<div class="city-panel" draggable="true" data-idx="${index}">
+                    <button class="tab-close" data-remove="${index}" aria-label="Remove ${escapeHTML(shortName(loc))}" title="Remove">&times;</button>
+                    <div class="panel-left">
+                        <h2 class="city-name">${escapeHTML(shortName(loc))}${cc ? `<small>(${escapeHTML(cc)})</small>` : ''}</h2>
+                        <div class="city-time" id="time-${id}">--:--</div>
+                        <div class="city-date" id="date-${id}"></div>
+                        <div id="wx-${id}"><div class="loading-text">Fetching weather…</div></div>
+                    </div>
+                    <div class="panel-right" id="metrics-${id}"></div>
+                </div>`;
+            }).join('');
+            updateLiveClock();
+            myCities.forEach(loc => populatePanelData(loc));
+        }
+
+        async function populatePanelData(loc, force = false) {
+            const id = safeIdOf(loc);
+            const data = await fetchWeather(loc, force);
+            const wxEl = document.getElementById(`wx-${id}`), mEl = document.getElementById(`metrics-${id}`);
+            if (!wxEl || !mEl) return;
+            if (!data || !data.current) { wxEl.innerHTML = '<div class="loading-text">Weather unavailable</div>'; return; }
+
+            const cur = data.current, day = data.daily || {};
+            const isDay = cur.is_day === 1;
+            const cond = getCondition(cur.weather_code, isDay, cur.wind_speed_10m, cur.wind_gusts_10m);
+            const hi = day.temperature_2m_max?.[0], lo = day.temperature_2m_min?.[0];
+            const pop = day.precipitation_probability_max?.[0];
+
+            wxEl.innerHTML = `
+                <div class="weather-main">
+                    <span class="weather-icon">${cond.icon}</span>
+                    <span class="temperature">${dual(cur.temperature_2m, 'temp-secondary')}</span>
+                </div>
+                <div class="condition">${escapeHTML(cond.text)}</div>
+                <div class="detail">Feels like <b>${dual(cur.apparent_temperature)}</b></div>
+                <div class="detail">High <b>${dual(hi)}</b> · Low <b>${dual(lo)}</b></div>
+                <div class="detail">Precipitation <b>${pop != null ? pop + '%' : '--'}</b> chance today</div>`;
+
+            const hum = cur.relative_humidity_2m;
+            const wTxt = windTxt(cur.wind_speed_10m), g = windTxt(cur.wind_gusts_10m);
+            const gTxt = g ? (units === 'metric' ? `${g[0]} km/h (${g[1]} mph)` : `${g[1]} mph (${g[0]} km/h)`) : '';
+            const uv = cur.uv_index;
+            const aqi = data.airQuality?.current?.us_aqi ?? null;
+            mEl.innerHTML = `
+                <div class="metric-row" title="Humidity"><span class="metric-icon">💧</span><span class="metric-value">${hum ?? '--'}%</span></div>
+                <div class="metric-row" title="Wind speed${gTxt ? ` · gusts ${gTxt}` : ''}"><span class="metric-icon">💨</span><span class="metric-value">${wTxt ? (units === 'metric' ? `${wTxt[0]}<small>km/h</small><span class="sec">(${wTxt[1]} mph)</span>` : `${wTxt[1]}<small>mph</small><span class="sec">(${wTxt[0]} km/h)</span>`) : '--'}</span></div>
+                <div class="metric-row" title="UV index: ${uvLabel(uv)}${day.uv_index_max?.[0] != null ? ` · today's max ${day.uv_index_max[0].toFixed(1)}` : ''}"><span class="metric-icon">🔆</span><span class="metric-value">${uv != null ? uv.toFixed(1) : '--'}</span></div>
+                <div class="metric-row" title="Air quality (US AQI): ${aqiLabel(aqi)}"><span class="metric-icon">🍃</span><span class="metric-value">${aqi ?? '--'}</span></div>
+                <div class="metric-row" title="Sunrise"><span class="metric-icon">🌅</span><span class="metric-value">${isoTime(day.sunrise?.[0])}</span></div>
+                <div class="metric-row" title="Sunset"><span class="metric-icon">🌇</span><span class="metric-value">${isoTime(day.sunset?.[0])}</span></div>`;
+        }
+
+        function updateLiveClock() {
+            const now = new Date();
+            myCities.forEach(loc => {
+                const id = safeIdOf(loc);
+                const tEl = document.getElementById(`time-${id}`), dEl = document.getElementById(`date-${id}`);
+                if (tEl) tEl.textContent = now.toLocaleTimeString('en-US', { timeZone: loc.tz, hour12: false, hour: '2-digit', minute: '2-digit' });
+                if (dEl) dEl.textContent = now.toLocaleDateString('en-US', { timeZone: loc.tz, weekday: 'long', month: 'long', day: 'numeric' });
+            });
+        }
+
+        // --- EVENTS ---
+        const panelsEl = document.getElementById('panels-container');
+        panelsEl.addEventListener('click', e => {
+            const btn = e.target.closest('[data-remove]');
+            if (btn) { e.stopPropagation(); removeCity(+btn.dataset.remove); }
+        });
+        panelsEl.addEventListener('dragstart', e => {
+            const panel = e.target.closest('.city-panel'); if (!panel) return;
+            draggedCityIndex = +panel.dataset.idx;
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', String(draggedCityIndex)); } catch (err) { /* ignore */ }
+            setTimeout(() => panel.classList.add('dragging'), 0);
+        });
+        panelsEl.addEventListener('dragover', e => {
+            const panel = e.target.closest('.city-panel'); if (!panel || draggedCityIndex === null) return;
+            e.preventDefault();
+            panelsEl.querySelectorAll('.drag-over').forEach(p => p !== panel && p.classList.remove('drag-over'));
+            panel.classList.add('drag-over');
+        });
+        panelsEl.addEventListener('drop', e => {
+            const panel = e.target.closest('.city-panel'); if (!panel || draggedCityIndex === null) return;
+            e.preventDefault();
+            const to = +panel.dataset.idx;
+            if (to !== draggedCityIndex) {
+                const [item] = myCities.splice(draggedCityIndex, 1);
+                myCities.splice(to, 0, item);
+                saveToLocal();
+            }
+            draggedCityIndex = null;
+            renderPanels();
+        });
+        panelsEl.addEventListener('dragend', () => {
+            draggedCityIndex = null;
+            panelsEl.querySelectorAll('.dragging, .drag-over').forEach(p => p.classList.remove('dragging', 'drag-over'));
+        });
+
+        function syncUnitButtons() {
+            document.querySelectorAll('.unit-seg button').forEach(b => b.classList.toggle('on', b.dataset.units === units));
+        }
+
+        function init() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                myCities = Array.isArray(saved) ? saved.filter(c => c && c.city && c.tz) : [];
+            } catch (e) { myCities = []; }
+
+            syncUnitButtons();
+            document.querySelectorAll('.unit-seg button').forEach(b => b.addEventListener('click', () => {
+                units = b.dataset.units;
+                try { localStorage.setItem(UNITS_KEY, units); } catch (e) { /* storage disabled */ }
+                syncUnitButtons();
+                myCities.forEach(loc => populatePanelData(loc));   // uses the 15-minute cache, no new requests
+            }));
+
+            renderPanels();
+            setInterval(updateLiveClock, 1000);
+            setInterval(() => myCities.forEach(loc => populatePanelData(loc)), CACHE_DURATION);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') myCities.forEach(loc => populatePanelData(loc));
+            });
+
+            document.getElementById('add-city-btn').addEventListener('click', addCity);
+            document.getElementById('city-search').addEventListener('keydown', e => { if (e.key === 'Enter') addCity(); });
+        }
+
+        init();
+    </script>
+</body>
+</html>
