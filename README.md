@@ -1,4 +1,4 @@
-<p align="center"><img src="widget-icon.png" alt="Weather Widget icon" width="96"></p>
+<p align="center"><img src="widget-icon-v2.png" alt="Weather Widget icon" width="96"></p>
 
 # Time.N.Weather — Weather Widget
 
@@ -109,7 +109,7 @@ Type at least 2 characters and wait a moment. The search uses the live Open-Mete
 
 ## 6. Version History
 
-- **2.3 (2026-12-08):** Day and night sky themes. Each card is coloured by its city's current weather: bright when sunny, dimmer when cloudy, darker in rain and storms, and darkest at night. The "UV" label in the UV icon is now light so it can be read.
+- **2.3 (2026-12-08):** Day and night sky themes. Each card is coloured by its city's current weather: bright when sunny, dimmer when cloudy, darker in rain and storms, and darkest at night. The "UV" label in the UV icon is now light so it can be read. New app icon: the square Nabhas artwork (a sunset over the sea under a crescent moon and constellations).
 - **2.2 (2026-12-07):** Animated weather and detail icons from [Meteocons](https://meteocons.com), with day and night versions. New app icon, used as the browser tab icon and the home-screen icon.
 - **2.1 (2026-12-02):** °C / °F switch. Metric is the default; the chosen system is shown first and the other follows, smaller, in brackets (temperatures and wind).
 - **2.0 (2026-11-29):** Larger cards with a new dark-blue theme. Left column with city, time, date, temperature, condition, feels like, high/low and chance of precipitation; right column with icons for humidity, wind, UV, air quality, sunrise and sunset.
