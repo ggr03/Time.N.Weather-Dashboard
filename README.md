@@ -1,13 +1,15 @@
+<p align="center"><img src="widget-icon.png" alt="Weather Widget icon" width="96"></p>
+
 # Time.N.Weather — Weather Widget
 
 A compact, at-a-glance weather card for every city you care about: local time, date and current conditions, all on one screen. Built for the **Vivaldi Browser Side Panel** and the Vivaldi community, and works as a standalone page in any modern desktop or mobile browser.
 
-**Current version:** 2.1 (2026-12-02) · a single HTML file, no installation, no account, no API key.
+**Current version:** 2.2 (2026-12-07) · a single HTML file, no installation, no account, no API key.
 
 <p align="center">
-  <img src="screenshots/widget-panel-v2.1.png" alt="Weather Widget in a narrow side panel" width="300">
+  <img src="screenshots/widget-panel-v2.2.png" alt="Weather Widget in a narrow side panel" width="300">
   &nbsp;
-  <img src="screenshots/widget-wide-v2.1.png" alt="Weather Widget at a wider size" width="420">
+  <img src="screenshots/widget-wide-v2.2.png" alt="Weather Widget at a wider size" width="420">
 </p>
 <p align="center"><sub>Side-panel width (left) and a wider panel (right) · Cluj-Napoca, Romania · Perth, Australia · Salvador, Brazil</sub></p>
 
@@ -53,22 +55,22 @@ Each city gets its own card in a dark-blue theme.
 - **City** with its two-letter country code, e.g. *Perth (AU)*
 - **Local time**, updated every second
 - **Day and date**, e.g. *Sunday, November 29*
-- **Weather icon and temperature**, e.g. *19°C (65°F)*. A moon icon is shown at night.
+- **Animated weather icon and temperature**, e.g. *19°C (65°F)*. Night versions are shown after dark, and strong wind gets its own wind, tornado or hurricane icon.
 - **Condition:** Sunny, Clear, Partly cloudy, Cloudy, Fog, Drizzle, Rain, Snow, Showers, Thunderstorms and more. Strong wind is flagged as *Windy*, *Storm-force winds* or *Hurricane-force winds*.
 - **Feels like** temperature
 - **Today's high and low**
 - **Precipitation:** today's chance of rain or snow
 
-**Right column: icons only.** Hover over any icon to see what it means.
+**Right column: icons only.** Hover over any icon to see what it means. The icons are animated.
 
 | Icon | Meaning |
 |---|---|
-| 💧 | Humidity |
-| 💨 | Wind speed, e.g. *17 km/h (11 mph)*; hover for gusts |
-| 🔆 | UV index |
-| 🍃 | Air quality (US AQI) |
-| 🌅 | Sunrise |
-| 🌇 | Sunset |
+| Water drop | Humidity |
+| Wind lines | Wind speed, e.g. *17 km/h (11 mph)*; hover for gusts |
+| Sun with UV rays | UV index |
+| Cloud with particles | Air quality (US AQI) |
+| Rising sun | Sunrise |
+| Setting sun | Sunset |
 
 On very narrow panels (under 500 px), the icon column moves under the conditions as a two-column grid, so nothing gets cut off.
 
@@ -88,7 +90,7 @@ On very narrow panels (under 500 px), the icon column moves under the conditions
 
 - Your city list, its order and your unit choice are stored only in your browser's local storage. They survive closing the browser, but don't sync between browsers or devices. Clearing the site data for the page resets the widget.
 - The widget has no server, account or tracking. The only network requests go to [Open-Meteo](https://open-meteo.com): city search (geocoding), the weather forecast and air quality. Those requests contain the coordinates of the cities you added.
-- It loads no outside libraries.
+- It loads no outside libraries. The icons are built into the file.
 
 ---
 
@@ -107,6 +109,7 @@ Type at least 2 characters and wait a moment. The search uses the live Open-Mete
 
 ## 6. Version History
 
+- **2.2 (2026-12-07):** Animated weather and detail icons from [Meteocons](https://meteocons.com), with day and night versions. New app icon, used as the browser tab icon and the home-screen icon.
 - **2.1 (2026-12-02):** °C / °F switch. Metric is the default; the chosen system is shown first and the other follows, smaller, in brackets (temperatures and wind).
 - **2.0 (2026-11-29):** Larger cards with a new dark-blue theme. Left column with city, time, date, temperature, condition, feels like, high/low and chance of precipitation; right column with icons for humidity, wind, UV, air quality, sunrise and sunset.
 - **1.x (2026-07):** First compact version.
@@ -118,5 +121,6 @@ Type at least 2 characters and wait a moment. The search uses the live Open-Mete
 **Created by:** GGR, Maryland, USA
 **About:** Weather widget for the Vivaldi Browser Side Panel, built for the Vivaldi community.
 **Data:** Weather, air quality and geocoding by [Open-Meteo](https://open-meteo.com).
+**Icons:** Weather icons from [Meteocons](https://meteocons.com) by Bas Milius ([MIT License](https://github.com/basmilius/meteocons/blob/main/LICENSE)).
 
 Released under the [MIT License](LICENSE). Copyright © 2026 GGR.
