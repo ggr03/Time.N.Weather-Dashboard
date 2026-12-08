@@ -4,12 +4,12 @@
 
 A compact, at-a-glance weather card for every city you care about: local time, date and current conditions, all on one screen. Built for the **Vivaldi Browser Side Panel** and the Vivaldi community, and works as a standalone page in any modern desktop or mobile browser.
 
-**Current version:** 2.2 (2026-12-07) · a single HTML file, no installation, no account, no API key.
+**Current version:** 2.3 (2026-12-08) · a single HTML file, no installation, no account, no API key.
 
 <p align="center">
-  <img src="screenshots/widget-panel-v2.2.png" alt="Weather Widget in a narrow side panel" width="300">
+  <img src="screenshots/widget-panel-v2.3.png" alt="Weather Widget in a narrow side panel" width="300">
   &nbsp;
-  <img src="screenshots/widget-wide-v2.2.png" alt="Weather Widget at a wider size" width="420">
+  <img src="screenshots/widget-wide-v2.3.png" alt="Weather Widget at a wider size" width="420">
 </p>
 <p align="center"><sub>Side-panel width (left) and a wider panel (right) · Cluj-Napoca, Romania · Perth, Australia · Salvador, Brazil</sub></p>
 
@@ -48,7 +48,7 @@ The widget was built for Vivaldi's **Web Panels**, the side panel that keeps a p
 
 ## 2. What Each Card Shows
 
-Each city gets its own card in a dark-blue theme.
+Each city gets its own card, coloured by that city's sky right now. By day the card is bright and dims as the weather closes in: sunny is a bright sky blue with a warm sun glow, partly cloudy a softer blue, snow a pale blue-grey, cloudy and fog grey, rain dark slate and thunderstorms darker still. At night every card is darker than any day card: deep navy when it's clear, near-black when it's cloudy, raining or snowing. The colour updates with the weather, every 15 minutes.
 
 **Left column: time and conditions**
 
@@ -109,6 +109,7 @@ Type at least 2 characters and wait a moment. The search uses the live Open-Mete
 
 ## 6. Version History
 
+- **2.3 (2026-12-08):** Day and night sky themes. Each card is coloured by its city's current weather: bright when sunny, dimmer when cloudy, darker in rain and storms, and darkest at night. The "UV" label in the UV icon is now light so it can be read.
 - **2.2 (2026-12-07):** Animated weather and detail icons from [Meteocons](https://meteocons.com), with day and night versions. New app icon, used as the browser tab icon and the home-screen icon.
 - **2.1 (2026-12-02):** °C / °F switch. Metric is the default; the chosen system is shown first and the other follows, smaller, in brackets (temperatures and wind).
 - **2.0 (2026-11-29):** Larger cards with a new dark-blue theme. Left column with city, time, date, temperature, condition, feels like, high/low and chance of precipitation; right column with icons for humidity, wind, UV, air quality, sunrise and sunset.
